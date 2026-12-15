@@ -169,9 +169,17 @@ class BotRegistrar
         return Container::getInstance()->make(AccountLinker::class);
     }
 
-    public function chat(string $bot, bool $new = false, ?string $connection = null): ChatProps
+    public function chat(string $bot, bool $new = false, ?string $connection = null, ?string $thread = null): ChatProps
     {
-        return Container::getInstance()->make(WebChat::class)->for($this->get($bot), $new, $connection);
+        if ($thread === null) {
+            return Container::getInstance()->make(WebChat::class)->for($this->get($bot), $new, $connection);
+        }
+
+        if ($new) {
+            throw new ConverseException('A chat may not open a new thread and an existing thread at once.');
+        }
+
+        return Container::getInstance()->make(WebChat::class)->forThread($this->get($bot), $thread, $connection);
     }
 
     public function has(string $name): bool
