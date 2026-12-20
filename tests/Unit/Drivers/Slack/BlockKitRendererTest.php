@@ -171,6 +171,30 @@ it('rejects a table beyond the Slack table limit', function (): void {
     BlockKitRenderer::render(Card::make('Orders')->withChildren(Table::make()->withHeaders(['Note'])->row([str_repeat('a', 9997)])));
 })->throws(InvalidCardException::class, 'exceeds the 10000 character limit');
 
+it('renders a table at the Slack row limit including the header', function (): void {
+    $table = Table::make()->withHeaders(['ID']);
+
+    foreach (range(1, 99) as $id) {
+        $table = $table->row([(string) $id]);
+    }
+
+    $rows = BlockKitRenderer::render(Card::make('Orders')->withChildren($table))['blocks'][1]['rows'];
+
+    expect($rows)->toHaveCount(100)
+        ->and($rows[0][0])->toBe(['type' => 'raw_text', 'text' => 'ID'])
+        ->and($rows[99][0])->toBe(['type' => 'raw_text', 'text' => '99']);
+});
+
+it('rejects a table beyond the Slack row limit including the header', function (): void {
+    $table = Table::make()->withHeaders(['ID']);
+
+    foreach (range(1, 100) as $id) {
+        $table = $table->row([(string) $id]);
+    }
+
+    BlockKitRenderer::render(Card::make('Orders')->withChildren($table));
+})->throws(InvalidCardException::class, 'exceeds the 100 row limit');
+
 it('rejects a card with more blocks than Slack allows', function (): void {
     BlockKitRenderer::render(Card::make('Approval')->withChildren(...array_fill(0, 50, Divider::make())));
 })->throws(InvalidCardException::class, 'exceeds the 50 block limit');
