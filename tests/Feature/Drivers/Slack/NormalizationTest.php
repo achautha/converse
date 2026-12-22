@@ -92,6 +92,35 @@ it('normalizes block_actions interactivity payloads into actions', function (): 
         ->and($event->raw()['type'])->toBe('block_actions');
 });
 
+it('classifies message actions by their conversation id', function (string $fixture, string $channel, bool $isDirectMessage): void {
+    $payload = payload($fixture);
+
+    if (isset($payload['channel'])) {
+        $payload['channel']['id'] = $channel;
+    } else {
+        $payload['container']['channel_id'] = $channel;
+    }
+
+    [$event] = iterator_to_array($this->driver->events(['payload' => (string) json_encode($payload)]));
+
+    expect($event->thread()->channel()->id())->toBe($channel)
+        ->and($event->isDirectMessage())->toBe($isDirectMessage);
+})->with(['slack/block_actions', 'slack/block_actions_container'])->with([
+    'direct message' => ['D123', true],
+    'public channel' => ['C123', false],
+    'private channel or group direct message' => ['G123', false],
+]);
+
+it('does not classify an action without a channel as a direct message', function (): void {
+    $payload = payload('slack/block_actions');
+    unset($payload['channel'], $payload['message']);
+    $payload['container'] = ['type' => 'view', 'view_id' => 'V123'];
+
+    [$event] = iterator_to_array($this->driver->events(['payload' => (string) json_encode($payload)]));
+
+    expect($event->isDirectMessage())->toBeFalse();
+});
+
 it('ignores link button clicks', function (): void {
     $fixture = payload('slack/block_actions');
     $fixture['actions'][] = ['type' => 'button', 'action_id' => 'link_0123456789abcdef01234567', 'action_ts' => '1700000002.000000'];

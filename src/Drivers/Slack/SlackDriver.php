@@ -465,6 +465,7 @@ class SlackDriver extends Driver implements ProvidesSetup, ReceivesWebhooks, Sup
                 messageId: $messageId,
                 eventId: isset($action['action_ts']) ? (string) $action['action_ts'] : null,
                 raw: $payload,
+                isDirectMessage: str_starts_with($channel, 'D'),
             );
         }
     }
