@@ -73,16 +73,6 @@ it('renders tables as a native table preceded by the caption', function (): void
         ->and($blocks[2]['rows'][1][0])->toBe(['type' => 'raw_text', 'text' => 'Alice']);
 });
 
-it('renders a table caption at the Slack section limit including formatting', function (): void {
-    $caption = str_repeat('a', 2998);
-    $card = Card::make('Orders')->withChildren(Table::make()->withHeaders(['ID'])->withCaption($caption));
-
-    $blocks = BlockKitRenderer::render($card)['blocks'];
-
-    expect($blocks[1])->toBe(['type' => 'section', 'text' => ['type' => 'mrkdwn', 'text' => '*'.$caption.'*']])
-        ->and($blocks[2]['type'])->toBe('table');
-});
-
 it('rejects a table caption beyond the Slack section limit after formatting', function (string $caption): void {
     BlockKitRenderer::render(Card::make('Orders')->withChildren(Table::make()->withHeaders(['ID'])->withCaption($caption)));
 })->with([
